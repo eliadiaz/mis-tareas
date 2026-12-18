@@ -1,7 +1,7 @@
 {
   "name": "Mis tareas",
   "short_name": "Tareas",
-  "description": "Tareas puntuales y recurrentes con voz, fotos y avisos",
+  "description": "Tareas puntuales y recurrentes con voz, fotos, avisos y WhatsApp",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
