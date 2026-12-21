@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mis tareas</title>
 <meta name="claude:search" content="App personal de tareas con diseño minimalista: una caja para escribir o dictar la tarea, tarjetas con casilla para marcarlas y una barra inferior con Tareas, Progreso y Ajustes. Admite fecha, hora de aviso, repetición, notas y fotos, vistas de hoy, semana, próximas y sin fecha, avisos en Google Calendar, envío por WhatsApp y limpieza semanal de las hechas. Estilo to-do o lista de pendientes en tonos lila.">
+<meta name="theme-color" content="#e4ddff">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -221,7 +224,8 @@ ul{list-style:none;margin:0;padding:0}
   <div class="wrap">
    <h2 class="ph1">Ajustes</h2>
    <div class="card set"><div><h3>Limpieza semanal</h3><p id="setCleanP"></p></div><button class="ghost" id="setClean">Limpiar ahora</button></div>
-   <div class="card set"><div><h3>Avisos en el móvil</h3><p>Abre una tarea y pulsa «Avisar en Calendar». Google Calendar te avisa aunque la app esté cerrada. Con la app abierta también verás el aviso aquí.</p></div></div>
+   <div class="card set"><div><h3>Avisos en el móvil</h3><p>Abre una tarea y pulsa «Avisar en Calendar». Google Calendar te avisa aunque la app esté cerrada. Con la app abierta también te aviso aquí.</p></div><button class="ghost" id="notifBtn" hidden>Activar avisos</button></div>
+   <div class="card set" id="bkCard" hidden><div><h3>Copia de seguridad</h3><p>Guarda un archivo con todas tus tareas o recupéralas desde una copia.</p></div><div class="row"><button class="ghost" id="bkBtn">Guardar copia</button><label class="ghost">Restaurar<input type="file" id="rsFile" accept="application/json,.json" hidden></label></div></div>
    <div class="card set"><div><h3>Copiar pendientes</h3><p>Copia la lista de tareas pendientes con su fecha para pegarla donde quieras.</p></div><button class="ghost" id="setCopy">Copiar</button></div>
    <div class="card set"><div><h3>Dónde se guardan</h3><p id="setStore">Comprobando…</p></div></div>
   </div>
@@ -362,6 +366,13 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let tasks=new Map(),db=null,assets=null,mode='pending',loaded=false;
 const dirty=new Set(),gone=new Set(),queues={};
 const LS='tareas.v1';
+const IDB=(()=>{let p;
+ const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('mis-tareas',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('tasks',{keyPath:'id'});r.result.createObjectStore('kv')};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ const tx=async(st,m,f)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction(st,m),r=f(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};
+ return{all:()=>tx('tasks','readonly',o=>o.getAll()),put:v=>tx('tasks','readwrite',o=>o.put(v)),del:k=>tx('tasks','readwrite',o=>o.delete(k)),
+  get:k=>tx('kv','readonly',o=>o.get(k)),set:(k,v)=>tx('kv','readwrite',o=>o.put(v,k))}})();
 function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch{return[]}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify([...tasks.values()]))}catch{}}
 function dbWrite(id){
@@ -373,9 +384,9 @@ function dbWrite(id){
  }).catch(e=>toast(e&&e.code==='quota_exceeded'?'No queda espacio. Borra algunas tareas hechas':'No se pudo guardar. Revisa la conexión'))
 }
 function save(t){tasks.set(t.id,t);render();
- if(mode==='db')dbWrite(t.id);else if(mode==='local')lsSave();else{dirty.add(t.id);gone.delete(t.id)}}
+ if(mode==='db')dbWrite(t.id);else if(mode==='idb')IDB.put(JSON.parse(JSON.stringify(t))).catch(()=>toast('No se pudo guardar. Puede que el móvil esté sin espacio'));else if(mode==='local')lsSave();else{dirty.add(t.id);gone.delete(t.id)}}
 function remove(id){tasks.delete(id);render();
- if(mode==='db')dbWrite(id);else if(mode==='local')lsSave();else{dirty.delete(id);gone.add(id)}}
+ if(mode==='db')dbWrite(id);else if(mode==='idb')IDB.del(id).catch(()=>toast('No se pudo borrar'));else if(mode==='local')lsSave();else{dirty.delete(id);gone.add(id)}}
 
 /* ---------- fotos ---------- */
 async function shrink(file,max,q){
@@ -637,6 +648,7 @@ $('#cleanLater').addEventListener('click',()=>{saveSettings({lastClean:Date.now(
 let settings={};
 function saveSettings(p){settings={...settings,...p};
  if(mode==='db')db.doc('settings/main').set(settings).catch(()=>{});
+ else if(mode==='idb')IDB.set('settings',JSON.parse(JSON.stringify(settings))).catch(()=>{});
  else{try{localStorage.setItem('tareas.settings',JSON.stringify(settings))}catch{}}}
 
 /* ---------- avisos con la app abierta ---------- */
@@ -646,7 +658,7 @@ function checkAlerts(){const t0=today(),d=new Date(),mins=d.getHours()*60+d.getM
   if(t.done||t.due!==t0||!t.time)continue;const k=t.id+t.due+t.time;if(fired.has(k))continue;
   const[h,m]=t.time.split(':').map(Number),tm=h*60+m;
   if(tm>mins)continue;fired.add(k);
-  if(mins-tm<=2){toast('Aviso: '+t.title);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}}
+  if(mins-tm<=2){toast('Aviso: '+t.title);notify(t.title);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}}
  }}
 function onList(e){
  const li=e.target.closest('.task');if(!li)return;const id=li.dataset.id;
@@ -712,6 +724,30 @@ $('#tLink').addEventListener('click',()=>{setTimeout(()=>{$('#toast').hidden=tru
 $('#tUndo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toast').hidden=true;if(f)f()});
 function status(s){$('#status').textContent=s}
 
+/* ---------- avisos del sistema ---------- */
+async function notify(body){
+ if(mode!=='idb'||!('Notification' in window)||Notification.permission!=='granted')return;
+ try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+  if(r)await r.showNotification('Mis tareas',{body,icon:'icon-192.png',badge:'icon-192.png',tag:body,vibrate:[200,100,200]});
+  else new Notification('Mis tareas',{body})}catch{}}
+function drawNotif(){const b=$('#notifBtn');
+ if(mode!=='idb'||!('Notification' in window)){b.hidden=true;return}
+ const p=Notification.permission;b.hidden=false;b.disabled=p!=='default';
+ b.textContent=p==='granted'?'Avisos activados':p==='denied'?'Bloqueados en el navegador':'Activar avisos'}
+$('#notifBtn').addEventListener('click',async()=>{try{await Notification.requestPermission()}catch{}drawNotif();
+ if(Notification.permission==='granted')notify('Avisos activados. Te avisaré a la hora de cada tarea mientras la app esté abierta.')});
+
+/* ---------- copia de seguridad ---------- */
+$('#bkBtn').addEventListener('click',()=>{
+ const data=JSON.stringify({app:'mis-tareas',version:1,fecha:new Date().toISOString(),settings,tasks:[...tasks.values()]});
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+ a.download='mis-tareas-'+today()+'.json';document.body.append(a);a.click();a.remove();toast('Copia guardada')});
+$('#rsFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const d=JSON.parse(await f.text());const L=(d.tasks||[]).filter(t=>t&&typeof t.id==='string'&&typeof t.title==='string');
+  if(!L.length){toast('Ese archivo no tiene tareas');return}
+  L.forEach(save);toast(`${L.length} tarea${L.length>1?'s':''} recuperada${L.length>1?'s':''}`)}
+ catch{toast('No he podido leer esa copia')}});
+
 /* ---------- exportar ---------- */
 addEventListener('claude:export',e=>e.detail.setRows('#list',[...tasks.values()].sort(byDue).map(t=>({Tarea:t.title,Fecha:t.due||'',Hora:t.time||'',Repetición:repLabel(t.rep),Estado:t.done?'Hecha':'Pendiente',Notas:t.notes||''}))));
 
@@ -721,10 +757,25 @@ function localMode(note){mode='local';loaded=true;
  const old=lsLoad();old.forEach(t=>{if(!tasks.has(t.id)&&!gone.has(t.id))tasks.set(t.id,t)});lsSave();
  $('#setStore').textContent='Solo en este navegador. Si borras los datos del navegador, se pierden.';
  status(note||'');render()}
+async function phoneMode(){
+ try{
+  settings=(await IDB.get('settings'))||{};
+  (await IDB.all()).forEach(t=>tasks.set(t.id,t));
+  mode='idb';loaded=true;
+  /* tareas creadas con la versión intermedia, guardadas en el navegador */
+  const extra=lsLoad().filter(t=>t&&t.id&&!tasks.has(t.id));
+  for(const t of extra){tasks.set(t.id,t);await IDB.put(t)}
+  if(extra.length)try{localStorage.removeItem(LS)}catch{}
+ }catch{localMode('Este navegador no deja guardar datos. Prueba con Chrome.');return}
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+ $('#setStore').textContent='En este teléfono. Guarda una copia de seguridad de vez en cuando.';
+ $('#bkCard').hidden=false;drawNotif();render();checkAlerts();
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 async function init(){
  render();
  const c=window.claude;
- if(!c||!c.use){localMode('');return}
+ if(!c||!c.use){phoneMode();return}
  const timer=setTimeout(()=>{if(!loaded)status('Tus tareas tardan en llegar. Revisa la conexión.')},10000);
  c.use('assets').then(a=>{assets=a}).catch(()=>{});
  c.use('dictation').then(d=>{dict=d;setupDict()}).catch(()=>{});
