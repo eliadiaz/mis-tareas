@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista de la compra</title>
+<meta name="theme-color" content="#e4ddff">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2fb,#121118);--bg2:light-dark(#e4ddff,#221c38);--card:light-dark(#fff,#1d1b27);--ink:light-dark(#19172b,#f2f0fa);--mute:light-dark(#6c6982,#a9a5bd);--line:light-dark(#e9e6f4,#2e2b3b);--box:light-dark(#cfcadf,#55516a);--acc:#6c47ff;--soft:light-dark(#ece7ff,#2b2446);--accT:light-dark(#5a35f0,#b4a2ff);--red:light-dark(#c4271c,#ff8a7d);--sh:0 1px 2px rgba(40,20,110,.05),0 6px 18px rgba(40,20,110,.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:linear-gradient(180deg,var(--bg2),var(--bg));padding:22px 0 8px}
+.top small{display:block;font-size:14px;color:var(--mute);font-weight:500}
+h1{font-size:clamp(32px,9vw,42px);line-height:1.05;margin:2px 0 4px;font-weight:800;letter-spacing:-.02em}
+.sum{margin:0 0 16px;color:var(--mute);font-size:15px}
+.sum b{color:var(--ink);font-weight:600}
+.add{background:var(--card);border-radius:18px;padding:6px 6px 6px 16px;box-shadow:var(--sh)}
+.addrow{display:flex;align-items:center;gap:2px}
+#txt{flex:1;border:0;background:transparent;padding:10px 0;font-size:17px;resize:none;line-height:1.4;max-height:140px}
+#txt:focus{outline:0}
+#txt::placeholder{color:var(--mute)}
+.ib{width:44px;height:44px;border-radius:12px;display:inline-grid;place-items:center;flex:none;color:var(--ink);cursor:pointer}
+.ib svg{width:22px;height:22px}
+.ib.live{background:var(--red);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.7}}
+.plus{width:48px;height:48px;border-radius:14px;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 16px rgba(108,71,255,.35)}
+.plus svg{width:24px;height:24px}
+.hint{font-size:13px;margin:8px 4px 0;color:var(--mute)}
+.hint:empty{display:none}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 0 2px}
+.chip{flex:none;border:1px solid var(--line);border-radius:999px;padding:0 13px;min-height:38px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;background:var(--card)}
+.chip b{color:var(--accT);font-weight:700}
+</style>
+<header class="top">
+ <div class="wrap">
+  <small id="who">Lista de la compra</small>
+  <h1>La compra</h1>
+  <p class="sum" id="sum">Cargando…</p>
+  <section class="add" aria-label="Añadir productos">
+   <div class="addrow">
+    <textarea id="txt" rows="1" placeholder="Leche, tomates, pan…" aria-label="Añadir productos"></textarea>
+    <button class="ib" id="mic" aria-label="Dictar" title="Dictar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="plus" id="addBtn" aria-label="Añadir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+   </div>
+  </section>
+  <p class="hint" id="hint"></p>
+  <div class="chips" id="freq" aria-label="Habituales"></div>
+ </div>
+</header>
+
+<style>
+main{padding-bottom:110px}
+.status{font-size:14px;margin:10px 0 0;color:var(--red)}
+.status:empty{display:none}
+ul{list-style:none;margin:0;padding:0}
+.gh{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--mute);margin:18px 4px 2px}
+.gh i{width:10px;height:10px;border-radius:3px;flex:none}
+.it{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 4px;margin:6px 0;background:var(--card);border-radius:16px;box-shadow:var(--sh)}
+.chk{flex:none;width:44px;height:44px;display:grid;place-items:center}
+.chk i{width:24px;height:24px;border-radius:8px;border:2px solid var(--box);display:grid;place-items:center;transition:background .2s}
+.chk svg{width:15px;height:15px;opacity:0;stroke:#fff}
+.it.done .chk i,.it.ing .chk i{background:var(--acc);border-color:var(--acc)}
+.it.done .chk svg,.it.ing .chk svg{opacity:1}
+.it.done{box-shadow:none;background:transparent;border:1px solid var(--line)}
+.it.done .nm{text-decoration:line-through;color:var(--mute)}
+.bd{flex:1;padding:6px 0;cursor:pointer}
+.nm{font-weight:500;overflow-wrap:anywhere;line-height:1.35}
+.qt{font-size:13px;color:var(--accT);font-weight:600}
+.empty{padding:44px 12px;text-align:center;color:var(--mute)}
+.empty strong{display:block;color:var(--ink);font-size:19px;font-weight:700;margin-bottom:4px}
+.ghost{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.ghost svg{width:19px;height:19px}
+.primary{background:var(--acc);color:#fff;font-weight:700;min-height:44px;padding:0 18px;border-radius:12px}
+.primary:disabled{opacity:.6}
+.danger{color:var(--red)}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:20px 0}
+.wa{background:#25d366;color:#0b3d1f;border-color:#25d366}
+.note{font-size:13px;color:var(--mute);margin:0 4px}
+</style>
+<main>
+ <div class="wrap">
+  <p class="status" id="status"></p>
+  <ul id="list"></ul>
+  <div class="acts" id="acts" hidden>
+   <a class="ghost wa" id="wa" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/></svg>WhatsApp</a>
+   <button class="ghost" id="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copiar</button>
+   <button class="ghost" id="share" style="grid-column:1/-1" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>Compartir con otra app</button>
+   <button class="ghost danger" id="clear" style="grid-column:1/-1" hidden>Quitar lo comprado</button>
+  </div>
+  <button class="ghost" id="pasteBtn" style="width:100%;margin:4px 0 12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg>Pegar una lista recibida</button>
+  <p class="note" id="shareNote">La lista se guarda en este móvil. Para pasarla a tu familia, envíala por WhatsApp. Quien la reciba la copia y pulsa «Pegar una lista recibida».</p>
+ </div>
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(15,10,35,.45);display:flex;align-items:flex-end;justify-content:center}
+.panel{background:var(--bg);width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:0 18px 26px}
+.phd{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;z-index:1}
+.phd h2{font-size:17px;margin:0;font-weight:700}
+.txtbtn{min-height:44px;padding:0 10px;border-radius:12px;font-weight:600;color:var(--mute)}
+.f{display:grid;gap:6px;margin-bottom:12px;font-size:13px;font-weight:600;color:var(--mute)}
+.f input,.f select{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;font-size:16px;min-height:46px;color:var(--ink);font-weight:400}
+.rv{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0;background:var(--card);border-radius:14px}
+.rv input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.rv span{flex:1}.rv em{font-style:normal;font-size:13px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 8px 28px rgba(0,0,0,.25);font-size:15px}
+#toast button{color:#b9a8ff;font-weight:700;min-height:40px;padding:0 10px}
+</style>
+<div class="sheet" id="edit" hidden>
+ <div class="panel" role="dialog" aria-modal="true" aria-labelledby="eH">
+  <div class="phd"><button class="txtbtn" id="eClose">Cerrar</button><h2 id="eH">Producto</h2><button class="primary" id="eSave">Guardar</button></div>
+  <label class="f">Producto<input type="text" id="eName"></label>
+  <label class="f">Cantidad<input type="text" id="eQty" placeholder="Por ejemplo: 2 kg, 1 paquete"></label>
+  <label class="f">Pasillo<select id="eCat"></select></label>
+  <button class="ghost danger" id="eDel" style="width:100%">Borrar de la lista</button>
+ </div>
+</div>
+<div class="sheet" id="paste" hidden>
+ <div class="panel" role="dialog" aria-modal="true" aria-labelledby="pH">
+  <div class="phd"><button class="txtbtn" id="pClose">Cancelar</button><h2 id="pH">Pegar una lista</h2><button class="primary" id="pAdd">Añadir</button></div>
+  <p class="note" style="margin:0 0 8px">Pega aquí la lista que te han enviado por WhatsApp. Lo que ya tengas no se repite.</p>
+  <textarea id="pTxt" rows="8" aria-label="Lista pegada" style="width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;font-size:16px;color:var(--ink)"></textarea>
+  <button class="ghost" id="pClip" style="width:100%;margin-top:8px">Pegar del portapapeles</button>
+ </div>
+</div>
+<div id="toast" hidden role="status"><span id="tMsg"></span><button id="tUndo" hidden>Deshacer</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const CATS=[['fruta','Frutas y verduras','#3fa66a'],['carne','Carne y pescado','#d4574c'],['lacteo','Lácteos y huevos','#4f8fe0'],['pan','Panadería','#c98a2b'],['despensa','Despensa','#9a6bd8'],['bebida','Bebidas','#2fa8b8'],['congelado','Congelados','#6aa0c8'],['limpieza','Limpieza','#7a8a99'],['higiene','Higiene','#d46aa2'],['otros','Otros','#8f8aa6']];
+const catName=k=>(CATS.find(c=>c[0]===k)||CATS[9])[1], catColor=k=>(CATS.find(c=>c[0]===k)||CATS[9])[2];
+const RULES=[[/tomate frito|papel higien|pasta de dientes|dentifric/,null],[/champu|gel |gel$|jabon|desodor|compresa|cepillo|crema|colonia|maquinilla|papel higien|dentifric|pasta de dientes|toallita|panal/,'higiene'],[/detergent|lejia|suavizant|friegasuel|lavavajill|bolsas? de basura|papel de cocina|estropajo|fregona|limpia|bayeta|ambientador/,'limpieza'],[/congelad|helado|pizza|croqueta|guisantes congel/,'congelado'],[/tomate frito|arroz|pasta|macarron|espagueti|fideo|harina|azucar|^sal$|aceite|vinagre|lenteja|garbanzo|alubia|atun|conserva|cafe|^te$|infusion|cacao|cereal|miel|mermelada|especia|caldo|galleta|chocolate|legumbre|tomate triturado|ketchup|mayonesa|mostaza/,'despensa'],[/leche|yogur|queso|mantequilla|nata|huevo|kefir/,'lacteo'],[/pollo|carne|ternera|cerdo|jamon|chorizo|pavo|pescado|salmon|merluza|gamba|lomo|salchicha|hamburguesa|bacon|fuet|lubina|dorada|bacalao|sardina|calamar|mejillon/,'carne'],[/pan|baguette|bollo|magdalena|tostada|croissant|bizcocho/,'pan'],[/\bagua\b|zumo|refresco|cerveza|vino|cola|gaseosa|tonica|bebida/,'bebida'],[/manzana|platano|naranja|limon|tomate|lechuga|cebolla|ajo|patata|zanahoria|pimiento|fruta|verdura|pepino|calabac|fresa|uva|pera|aguacate|espinaca|brocoli|champin|melon|sandia|kiwi|mandarina|puerro|berenjena|coliflor|perejil|cilantro|seta|judia/,'fruta']];
+function guessCat(name){const n=norm(name);for(const[re,c]of RULES){if(c&&re.test(n))return c}return'otros'}
+const QTY=/^((?:\d+(?:[.,]\d+)?|un|una|dos|tres|cuatro|cinco|seis|media|medio)\s*(?:kg|kilos?|g|gr|gramos|l|litros?|ud|uds|unidades|paquetes?|botellas?|latas?|docenas?|bolsas?|cajas?|bricks?|tarros?|botes?|barras?|piezas?)?\.?)\s+(?:de\s+)?(.+)$/i;
+function parse(text){
+ return String(text).split(/[,;\n]+|\s+y\s+(?=\S)/i).map(s=>s.trim().replace(/[.]$/,'')).filter(Boolean).map(s=>{
+  const m=s.match(QTY);let qty='',name=s;if(m){qty=m[1].trim();name=m[2].trim()}
+  return{name:cap(name).slice(0,80),qty:qty.slice(0,30),cat:guessCat(name)}})}
+
+/* ---------- datos ---------- */
+let items=new Map(),freq={},db=null,mode='pending',loaded=false;
+const LS='compra.v1',LSF='compra.freq';
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify([...items.values()]));localStorage.setItem(LSF,JSON.stringify(freq))}catch{}}
+const queues={};
+function write(id){const t=items.get(id);
+ if(mode==='local'){lsSave();return}
+ if(mode!=='db')return;
+ queues[id]=(queues[id]||Promise.resolve()).then(()=>{const ref=db.collection('items').doc(id);if(!t)return ref.delete();const{id:_,...b}=t;return ref.set(b)})
+  .catch(e=>toast(e&&e.code==='permission_denied'?'No tienes permiso para cambiar esta lista':'No se pudo guardar. Revisa la conexión'))}
+function save(t){items.set(t.id,t);render();write(t.id)}
+function remove(id){items.delete(id);render();write(id)}
+function bumpFreq(names){for(const n of names){const k=norm(n);if(!k)continue;freq[k]={name:n,c:((freq[k]&&freq[k].c)||0)+1}}
+ const keys=Object.keys(freq).sort((a,b)=>freq[b].c-freq[a].c).slice(0,40),f={};keys.forEach(k=>f[k]=freq[k]);freq=f;
+ if(mode==='db')db.doc('meta/freq').set({list:freq}).catch(()=>{});else if(mode==='local')lsSave();drawFreq()}
+
+function addMany(list){
+ const open=[...items.values()].filter(t=>!t.done);let n=0;
+ for(const x of list){if(!x.name)continue;const dup=open.find(t=>norm(t.name)===norm(x.name));
+  if(dup){if(x.qty&&x.qty!==dup.qty)save({...dup,qty:x.qty});continue}
+  const cat=CATS.some(c=>c[0]===x.cat)?x.cat:guessCat(x.name);
+  save({id:uid(),name:x.name,qty:x.qty||'',cat,done:false,created:Date.now()});n++}
+ bumpFreq(list.map(x=>x.name));
+ toast(n?`${n} añadido${n>1?'s':''}`:'Ya estaba en la lista')}
+
+/* ---------- alta ---------- */
+function grow(){const t=$('#txt');t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+$('#txt').addEventListener('input',grow);
+function addFromText(){const v=$('#txt').value.trim();if(!v){$('#txt').focus();return}
+ addMany(parse(v));$('#txt').value='';grow();hint('')}
+$('#addBtn').addEventListener('click',addFromText);
+$('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addFromText()}});
+function hint(s){$('#hint').textContent=s}
+
+/* dictado (Chrome) */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false,base='';
+$('#mic').addEventListener('click',()=>{const tx=$('#txt');
+ if(!SR){tx.focus();toast('Pulsa el micrófono de tu teclado para dictar');return}
+ if(listening){rec&&rec.stop();return}
+ base=tx.value;if(base&&!/[,\s]$/.test(base))base+=', ';
+ rec=new SR();rec.lang='es-ES';rec.interimResults=true;rec.continuous=false;
+ rec.onresult=e=>{let fin='',tmp='';for(const r of e.results){(r.isFinal?(fin+=r[0].transcript):(tmp+=r[0].transcript))}$('#txt').value=base+fin+tmp;grow()};
+ rec.onstart=()=>{listening=true;$('#mic').classList.add('live');hint('Te escucho. Di los productos seguidos, por ejemplo: leche, huevos y pan.')};
+ rec.onend=()=>{listening=false;$('#mic').classList.remove('live');hint($('#txt').value.trim()?'Revisa y pulsa + para añadir.':'')};
+ rec.onerror=e=>{if(e.error==='not-allowed')toast('Sin permiso de micrófono. Actívalo en el navegador');else if(e.error!=='no-speech'&&e.error!=='aborted')toast('No se pudo dictar. Usa el micrófono del teclado')};
+ try{rec.start()}catch{toast('No se pudo empezar a dictar')}});
+
+/* ---------- lista ---------- */
+function drawFreq(){const open=new Set([...items.values()].filter(t=>!t.done).map(t=>norm(t.name)));
+ const L=Object.entries(freq).filter(([k])=>!open.has(k)).sort((a,b)=>b[1].c-a[1].c).slice(0,12);
+ $('#freq').innerHTML=L.length?L.map(([k,v])=>`<button class="chip" data-k="${esc(k)}"><b>+</b>${esc(v.name)}</button>`).join(''):'';
+ $('#freq').hidden=!L.length}
+$('#freq').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const v=freq[b.dataset.k];if(v)addMany([{name:v.name,qty:'',cat:guessCat(v.name)}])});
+const ICON_CHK='<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const row=t=>`<li class="it${t.done?' done':''}" data-id="${esc(t.id)}"><button class="chk" aria-label="${t.done?'Volver a la lista: ':'En el carro: '}${esc(t.name)}"><i>${ICON_CHK}</i></button><div class="bd" role="button" tabindex="0"><div class="nm">${esc(t.name)}</div>${t.qty?`<div class="qt">${esc(t.qty)}</div>`:''}</div></li>`;
+function render(){
+ const all=[...items.values()],open=all.filter(t=>!t.done),done=all.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+ $('#sum').innerHTML=!loaded&&mode==='pending'?'Cargando…':open.length?`<b>${open.length} producto${open.length>1?'s':''}</b> por comprar${done.length?` · ${done.length} en el carro`:''}`:done.length?`Todo en el carro · ${done.length}`:'La lista está vacía';
+ let h='';
+ for(const[k,name,color]of CATS){const L=open.filter(t=>(t.cat||'otros')===k).sort((a,b)=>a.name.localeCompare(b.name,'es'));if(!L.length)continue;
+  h+=`<li class="gh"><i style="background:${color}"></i>${esc(name)} · ${L.length}</li>`+L.map(row).join('')}
+ if(done.length)h+=`<li class="gh">En el carro · ${done.length}</li>`+done.map(row).join('');
+ if(!all.length)h=`<li class="empty">${!loaded&&mode==='pending'?'Cargando la lista…':'<strong>Nada por comprar</strong>Escribe, dicta o haz una foto de tu lista o de una receta.'}</li>`;
+ $('#list').innerHTML=h;
+ $('#acts').hidden=!open.length&&!done.length;$('#clear').hidden=!done.length;$('#wa').hidden=!open.length;$('#copy').hidden=!open.length;$('#share').hidden=!open.length||!navigator.share;
+ $('#clear').textContent=`Quitar lo comprado · ${done.length}`;
+ $('#wa').href='https://wa.me/?text='+encodeURIComponent(listText());
+ drawFreq()}
+function listText(){const open=[...items.values()].filter(t=>!t.done);let s='Lista de la compra';
+ for(const[k,name]of CATS){const L=open.filter(t=>(t.cat||'otros')===k);if(!L.length)continue;s+='\n\n'+name+':\n'+L.map(t=>'- '+t.name+(t.qty?' ('+t.qty+')':'')).join('\n')}return s}
+$('#copy').addEventListener('click',()=>navigator.clipboard.writeText(listText()).then(()=>toast('Lista copiada')).catch(()=>toast('No se ha podido copiar')));
+$('#list').addEventListener('click',e=>{const li=e.target.closest('.it');if(!li)return;const t=items.get(li.dataset.id);if(!t)return;
+ if(e.target.closest('.chk')){li.classList.add('ing');const prev={...t};setTimeout(()=>{save({...t,done:!t.done,doneAt:t.done?null:Date.now()});toast(t.done?'Vuelve a la lista':'En el carro',()=>save(prev))},200);return}
+ if(e.target.closest('.bd'))openEdit(t.id)});
+$('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('bd'))openEdit(e.target.closest('.it').dataset.id)});
+let armed=0;
+$('#clear').addEventListener('click',e=>{const d=[...items.values()].filter(t=>t.done);if(!d.length)return;
+ if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='Pulsa otra vez para quitarlos';return}
+ d.forEach(t=>remove(t.id));toast(`${d.length} quitado${d.length>1?'s':''}`,()=>d.forEach(save))});
+
+/* ---------- editar ---------- */
+let cur=null;
+$('#eCat').innerHTML=CATS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+function openEdit(id){const t=items.get(id);if(!t)return;cur=id;$('#eName').value=t.name;$('#eQty').value=t.qty||'';$('#eCat').value=t.cat||'otros';$('#eDel').textContent='Borrar de la lista';$('#edit').hidden=false}
+const closeEdit=()=>{$('#edit').hidden=true;cur=null};
+$('#eClose').addEventListener('click',closeEdit);
+for(const s of['#edit','#paste'])$(s).addEventListener('click',e=>{if(e.target===$(s))$(s).hidden=true});
+$('#eSave').addEventListener('click',()=>{const t=items.get(cur);if(t)save({...t,name:cap($('#eName').value.trim())||t.name,qty:$('#eQty').value.trim(),cat:$('#eCat').value});closeEdit()});
+let delArm=0;
+$('#eDel').addEventListener('click',e=>{const t=items.get(cur);if(!t)return;
+ if(Date.now()-delArm>4000){delArm=Date.now();e.target.textContent='Pulsa otra vez para borrar';return}
+ remove(t.id);closeEdit();toast('Borrado',()=>save(t))});
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('#edit').hidden=true;$('#paste').hidden=true}});
+
+/* ---------- avisos ---------- */
+let tT=0,undoFn=null;
+function toast(msg,undo){$('#tMsg').textContent=msg;undoFn=undo||null;$('#tUndo').hidden=!undo;$('#toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('#toast').hidden=true;undoFn=null},undo?6000:2400)}
+$('#tUndo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toast').hidden=true;if(f)f()});
+
+
+/* ---------- compartir y pegar ---------- */
+$('#share').addEventListener('click',()=>{navigator.share({title:'Lista de la compra',text:listText()}).catch(()=>{})});
+function parsePasted(text){const out=[];let cat=null;
+ for(let ln of String(text).split(/\r?\n/)){ln=ln.trim();if(!ln||/^lista de la compra$/i.test(ln))continue;
+  const head=CATS.find(c=>norm(ln.replace(/[:*]/g,''))===norm(c[1]));if(head){cat=head[0];continue}
+  const m=ln.match(/^[-•*·]\s*(.+?)(?:\s*\(([^)]*)\))?$/);
+  if(m){out.push({name:cap(m[1].trim()).slice(0,80),qty:(m[2]||'').trim().slice(0,30),cat:cat||guessCat(m[1])});continue}
+  out.push(...parse(ln))}
+ return out}
+$('#pasteBtn').addEventListener('click',()=>{$('#pTxt').value='';$('#paste').hidden=false;setTimeout(()=>$('#pTxt').focus(),50)});
+$('#pClose').addEventListener('click',()=>{$('#paste').hidden=true});
+$('#pClip').addEventListener('click',()=>{if(!navigator.clipboard||!navigator.clipboard.readText){toast('Mantén pulsado el cuadro y elige Pegar');return}
+ navigator.clipboard.readText().then(t=>{$('#pTxt').value=t}).catch(()=>toast('Mantén pulsado el cuadro y elige Pegar'))});
+$('#pAdd').addEventListener('click',()=>{const L=parsePasted($('#pTxt').value);if(!L.length){toast('No he encontrado productos');return}addMany(L);$('#paste').hidden=true});
+
+/* ---------- arranque ---------- */
+mode='local';loaded=true;
+try{JSON.parse(localStorage.getItem(LS)||'[]').forEach(t=>t&&t.id&&items.set(t.id,t));freq=JSON.parse(localStorage.getItem(LSF)||'{}')||{}}catch{}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+render();
+}
+</script>
+</body>
+</html>
